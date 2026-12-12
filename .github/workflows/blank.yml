@@ -2,7 +2,6 @@
 
 
 name: ProjectBridge Agent Authentication Test
-
 on:
   workflow_dispatch:
 
