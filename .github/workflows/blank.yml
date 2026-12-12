@@ -1,0 +1,32 @@
+# This is a basic workflow to help you get started with Actions
+
+name: app-auth-test.yml
+
+
+name: ProjectBridge Agent Authentication Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  authenticate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Verify repository access
+        uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Confirm authentication
+        run: echo "ProjectBridge-Agent authentication successful!"
