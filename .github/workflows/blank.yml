@@ -1,6 +1,3 @@
-# This is a basic workflow to help you get started with Actions
-
-
 name: ProjectBridge Agent Authentication Test
 on:
   workflow_dispatch:
@@ -13,12 +10,35 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check required secrets are set
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+        run: |
+          missing=0
+          if [ -z "$APP_ID" ]; then
+            echo "::error::Secret APP_ID is missing or empty. Add it under Settings > Secrets and variables > Actions. Use the numeric App ID from your GitHub App settings, not the client ID."
+            missing=1
+          fi
+          if [ -z "$APP_PRIVATE_KEY" ]; then
+            echo "::error::Secret APP_PRIVATE_KEY is missing or empty. Add it under Settings > Secrets and variables > Actions. Paste the full .pem file contents, including the BEGIN and END lines."
+            missing=1
+          elif ! printf '%s' "$APP_PRIVATE_KEY" | grep -q 'BEGIN.*PRIVATE KEY'; then
+            echo "::error::Secret APP_PRIVATE_KEY does not look like a PEM private key. Paste the full .pem file contents, including the BEGIN and END lines."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Both secrets are present and the private key looks like a PEM file."
+
       - name: Generate GitHub App Token
         id: app-token
         uses: actions/create-github-app-token@v1
         with:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
 
       - name: Verify repository access
         uses: actions/checkout@v4
